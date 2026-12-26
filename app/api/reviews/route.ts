@@ -13,7 +13,7 @@ export async function GET(request: Request) {
             {
                 source: 'snapshot',
                 rating: 5.0,
-                totalRatings: 5,
+                totalRatings: 18,
                 lastVerified: SITE_CONFIG.ratingSnapshot.lastVerified,
                 reviews: []
             },
@@ -109,7 +109,7 @@ export async function GET(request: Request) {
             {
                 source: 'snapshot',
                 rating: 5.0,
-                totalRatings: 5,
+                totalRatings: 18,
                 lastVerified: SITE_CONFIG.ratingSnapshot.lastVerified,
                 reviews: []
             },
@@ -124,7 +124,7 @@ export async function GET(request: Request) {
             {
                 source: 'snapshot',
                 rating: 5.0,
-                totalRatings: 5,
+                totalRatings: 18,
                 lastVerified: SITE_CONFIG.ratingSnapshot.lastVerified,
                 reviews: []
             },

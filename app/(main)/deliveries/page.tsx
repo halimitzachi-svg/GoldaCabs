@@ -11,7 +11,23 @@ export const metadata = {
     openGraph: {
         title: 'משלוחי אקספרס במונית - מוניות גולדה',
         description: 'הדרך המהירה והבטוחה ביותר למשלוח מהיום להיום.',
+        url: 'https://www.goldacabs.co.il/deliveries',
+        locale: 'he_IL',
         type: 'website',
+        images: [
+            {
+                url: 'https://www.goldacabs.co.il/og-image.jpg?v=2',
+                width: 1200,
+                height: 630,
+                alt: 'משלוחי אקספרס במונית - מוניות גולדה',
+            }
+        ],
+    },
+    twitter: {
+        card: 'summary_large_image',
+        title: 'משלוחי אקספרס במונית - מוניות גולדה',
+        description: 'הדרך המהירה והבטוחה ביותר למשלוח מהיום להיום.',
+        images: ['https://www.goldacabs.co.il/og-image.jpg?v=2'],
     },
     alternates: {
         canonical: 'https://www.goldacabs.co.il/deliveries',

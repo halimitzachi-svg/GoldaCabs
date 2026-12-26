@@ -19,19 +19,19 @@ export default function AccessibilityWidget() {
     };
 
     return (
-        <div className="fixed bottom-4 left-4 z-50 font-sans">
+        <div className="fixed bottom-20 left-3 md:bottom-6 md:left-6 z-40 font-sans">
             {/* Toggle Button */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-full shadow-lg transition-transform hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+                className="bg-surface/90 backdrop-blur-md border border-white/15 text-gray-300 hover:text-gold p-2.5 rounded-full shadow-lg transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold/50 cursor-pointer"
                 aria-label="Accessibility Menu"
             >
-                {isOpen ? <X className="w-6 h-6" /> : <Accessibility className="w-6 h-6" />}
+                {isOpen ? <X className="w-5 h-5" /> : <Accessibility className="w-5 h-5" />}
             </button>
 
             {/* Menu */}
             {isOpen && (
-                <div className="absolute bottom-16 left-0 bg-white text-gray-900 shadow-xl rounded-xl p-4 w-64 border border-gray-200 animate-in slide-in-from-bottom-5 fade-in duration-200">
+                <div className="absolute bottom-14 left-0 bg-white text-gray-900 shadow-xl rounded-xl p-4 w-64 border border-gray-200 animate-in slide-in-from-bottom-5 fade-in duration-200">
                     <h3 className="font-bold text-lg mb-4 text-center border-b pb-2">נגישות / Accessibility</h3>
 
                     <div className="space-y-2">

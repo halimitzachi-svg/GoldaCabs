@@ -1,11 +1,14 @@
 import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Hero from '@/components/Hero';
-import { Clock, CheckCircle2, Shield, MapPin, Compass } from 'lucide-react';
+import { Clock, CheckCircle2, Shield, MapPin, Compass, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
+import AnalyticsLink from '@/components/AnalyticsLink';
+import WhatsAppIcon, { buildWhatsAppUrl } from '@/components/WhatsAppIcon';
+import Testimonials from '@/components/Testimonials';
 import { dictionary } from '@/lib/dictionary';
 import { CITIES } from '@/lib/cities';
-import { getCityServiceSchema, getFAQSchema } from '@/lib/schema';
+import { getCityServiceSchema, getFAQSchema, getBreadcrumbSchema } from '@/lib/schema';
 import { getLocalCityContent } from '@/lib/city-content';
 
 type Props = {
@@ -27,8 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         return {};
     }
 
-    const title = `Taxi from ${cityData.name} to Ben Gurion Airport | GoldaCabs`;
-    const description = `Book a VIP taxi from ${cityData.name} to Ben Gurion Airport (TLV). Transparent price estimate from ${cityData.price}ILS, English-speaking drivers, and 24/7 availability.`;
+    const title = `Taxi from ${cityData.name} to Ben Gurion Airport (From ₪${cityData.price}) | 24/7 VIP | GoldaCabs`;
+    const description = `Book a VIP taxi from ${cityData.name} to Ben Gurion Airport (TLV) starting from ₪${cityData.price}. Online calculator, instant WhatsApp booking, English-speaking drivers 24/7.`;
 
     return {
         title,
@@ -40,16 +43,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             type: 'website',
             images: [
                 {
-                    url: 'https://www.goldacabs.co.il/og-image.jpg',
-                    secureUrl: 'https://www.goldacabs.co.il/og-image.jpg',
+                    url: 'https://www.goldacabs.co.il/og-image.jpg?v=2',
+                    secureUrl: 'https://www.goldacabs.co.il/og-image.jpg?v=2',
                     width: 1200,
                     height: 630,
                     type: 'image/jpeg',
                     alt: `Taxi from ${cityData.name} to Ben Gurion Airport | GoldaCabs VIP`,
                 },
                 {
-                    url: 'https://www.goldacabs.co.il/og-image.png',
-                    secureUrl: 'https://www.goldacabs.co.il/og-image.png',
+                    url: 'https://www.goldacabs.co.il/og-image.png?v=2',
+                    secureUrl: 'https://www.goldacabs.co.il/og-image.png?v=2',
                     width: 800,
                     height: 800,
                     type: 'image/png',
@@ -61,7 +64,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             card: 'summary_large_image',
             title,
             description,
-            images: ['https://www.goldacabs.co.il/og-image.jpg'],
+            images: ['https://www.goldacabs.co.il/og-image.jpg?v=2'],
         },
         keywords: [`taxi from ${cityData.name} to tlv`, `taxi ${cityData.name}`, 'airport transfer israel', 'golda cabs'],
         alternates: {
@@ -113,6 +116,11 @@ export default async function CityPageEn({ params }: Props) {
     // Clean JSON-LD: zero aggregateRating, zero review, zero offers
     const jsonLd = getCityServiceSchema(cityData, 'en');
     const faqJsonLd = getFAQSchema(faqs);
+    const breadcrumbJsonLd = getBreadcrumbSchema([
+        { name: 'Home', url: 'https://www.goldacabs.co.il/en' },
+        { name: 'Price List', url: 'https://www.goldacabs.co.il/en/price-list' },
+        { name: `Taxi from ${cityData.name} to TLV`, url: `https://www.goldacabs.co.il/en/${slug}` }
+    ]);
 
     return (
         <div className="min-h-screen bg-dark-bg text-white">
@@ -124,6 +132,10 @@ export default async function CityPageEn({ params }: Props) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
             />
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+            />
 
             {/* Above the Fold Hero with Primary H1 */}
             <Hero
@@ -134,34 +146,34 @@ export default async function CityPageEn({ params }: Props) {
                 citySlug={cleanCityKey}
             />
 
-            <section className="py-20 relative overflow-hidden">
+            <section className="py-12 md:py-20 relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-1/3 h-full bg-gold/5 blur-[120px] -z-10" />
 
                 <div className="container mx-auto px-4">
-                    <div className="max-w-4xl mx-auto space-y-12 text-left">
+                    <div className="max-w-4xl mx-auto space-y-8 md:space-y-12 text-left">
 
-                        {/* Quick Stats */}
-                        <div className="grid md:grid-cols-3 gap-6">
-                            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl flex flex-col items-center text-center">
-                                <div className="bg-gold/20 p-4 rounded-full mb-4 text-gold">
-                                    <Clock className="w-8 h-8" />
+                        {/* Compact Quick Stats Strip */}
+                        <div className="grid grid-cols-3 gap-2.5 sm:gap-5">
+                            <div className="bg-white/5 border border-white/10 p-3 sm:p-5 rounded-2xl flex flex-col items-center text-center">
+                                <div className="bg-gold/20 p-2 sm:p-3 rounded-full mb-2 text-gold">
+                                    <Clock className="w-4 h-4 sm:w-6 sm:h-6" />
                                 </div>
-                                <h3 className="font-bold text-xl mb-2">Est. Travel Time</h3>
-                                <p className="text-gray-400">~{cityData.duration} from central {cityData.name}</p>
+                                <h3 className="font-bold text-xs sm:text-base mb-0.5">Drive Time</h3>
+                                <p className="text-gray-300 text-[11px] sm:text-sm font-medium">~{cityData.duration}</p>
                             </div>
-                            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl flex flex-col items-center text-center">
-                                <div className="bg-gold/20 p-4 rounded-full mb-4 text-gold">
-                                    <MapPin className="w-8 h-8" />
+                            <div className="bg-white/5 border border-white/10 p-3 sm:p-5 rounded-2xl flex flex-col items-center text-center">
+                                <div className="bg-gold/20 p-2 sm:p-3 rounded-full mb-2 text-gold">
+                                    <MapPin className="w-4 h-4 sm:w-6 sm:h-6" />
                                 </div>
-                                <h3 className="font-bold text-xl mb-2">Distance to TLV</h3>
-                                <p className="text-gray-400">~{cityData.distance} km</p>
+                                <h3 className="font-bold text-xs sm:text-base mb-0.5">Distance</h3>
+                                <p className="text-gray-300 text-[11px] sm:text-sm font-medium">~{cityData.distance} km</p>
                             </div>
-                            <div className="bg-white/5 border border-white/10 p-6 rounded-2xl flex flex-col items-center text-center">
-                                <div className="bg-gold/20 p-4 rounded-full mb-4 text-gold">
-                                    <Shield className="w-8 h-8" />
+                            <div className="bg-white/5 border border-gold/25 p-3 sm:p-5 rounded-2xl flex flex-col items-center text-center">
+                                <div className="bg-gold/20 p-2 sm:p-3 rounded-full mb-2 text-gold">
+                                    <Shield className="w-4 h-4 sm:w-6 sm:h-6" />
                                 </div>
-                                <h3 className="font-bold text-xl mb-2">Transparent Fare</h3>
-                                <p className="text-gray-400">From {cityData.price}ILS (city center baseline)</p>
+                                <h3 className="font-bold text-xs sm:text-base mb-0.5">From</h3>
+                                <p className="text-gold text-sm sm:text-lg font-extrabold font-mono">₪{cityData.price}</p>
                             </div>
                         </div>
 
@@ -287,6 +299,24 @@ export default async function CityPageEn({ params }: Props) {
                                 <p className="text-xs text-gray-400 mt-3 text-center">
                                     *No separate fee per suitcase. Vehicle size is matched to your group and luggage count. Final fare confirmed before departure.
                                 </p>
+
+                                <div className="mt-5 flex justify-center">
+                                    <AnalyticsLink
+                                        href={buildWhatsAppUrl(`Hi GoldaCabs, I'd like to book a taxi from ${cityData.name} to Ben Gurion Airport (from ₪${cityData.price})`)}
+                                        eventName="whatsapp_click"
+                                        eventParams={{
+                                            cta_location: 'city_price_box',
+                                            source_city: cleanCityKey,
+                                            page_language: 'en'
+                                        }}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full sm:w-auto bg-[#25D366] hover:bg-[#20bd5a] text-[#050505] font-extrabold px-6 py-3.5 rounded-2xl text-sm sm:text-base flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(37,211,102,0.3)] transition-all active:scale-[0.99]"
+                                    >
+                                        <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                                        <span>Book from {cityData.name} on WhatsApp • From ₪{cityData.price}</span>
+                                    </AnalyticsLink>
+                                </div>
                             </div>
                         </div>
 
@@ -309,6 +339,11 @@ export default async function CityPageEn({ params }: Props) {
                             ))}
                         </div>
 
+                        {/* Verified Google Reviews directly inside every City Page */}
+                        <div className="-mx-4">
+                            <Testimonials lang="en" />
+                        </div>
+
                         {/* Nearby Cities */}
                         <div className="pt-8 border-t border-white/5">
                             <h3 className="text-2xl font-bold mb-6 text-center text-gold">Taxi Service in Nearby Cities</h3>
@@ -325,6 +360,16 @@ export default async function CityPageEn({ params }: Props) {
                                             Taxi from {entry.en.name}
                                         </Link>
                                     ))}
+                            </div>
+
+                            <div className="mt-6 flex justify-center">
+                                <Link
+                                    href="/en/price-list"
+                                    className="inline-flex items-center justify-center gap-2 bg-white/5 hover:bg-white/10 border border-gold/30 text-gold font-bold px-5 py-3 rounded-xl text-sm transition-all"
+                                >
+                                    <span>View Full 2026 Price List</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </Link>
                             </div>
                         </div>
 

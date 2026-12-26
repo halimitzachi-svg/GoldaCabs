@@ -1,25 +1,32 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { sendGAEvent } from '@next/third-parties/google';
 import {
-    Users, Briefcase, Clock,
-    MapPin, CheckCircle2, Plane, Car, Plus, Minus, Info, Loader2, User, Phone, AlertCircle
+    Users, Briefcase, Clock, MapPin, CheckCircle2,
+    Plane, Plus, Minus, Info, PlaneTakeoff, PlaneLanding, ShieldCheck
 } from 'lucide-react';
 import { PRICING_CONSTANTS, getDistanceMultiplier } from '@/data/cities';
 import { CITIES } from '@/lib/cities';
 import { dictionary, Locale } from '@/lib/dictionary';
 import AddressAutocomplete from './AddressAutocomplete';
+import WhatsAppIcon, { buildWhatsAppUrl } from './WhatsAppIcon';
 
 export interface PriceCalculatorProps {
     lang?: Locale;
     citySlug?: string; // e.g. "netanya" or "taxi-netanya"
+    defaultPassengers?: number;
+    defaultLuggage?: number;
+    defaultBabySeat?: boolean;
 }
 
 export default function PriceCalculator({
     lang = 'he',
-    citySlug
+    citySlug,
+    defaultPassengers = 1,
+    defaultLuggage = 1,
+    defaultBabySeat = false
 }: PriceCalculatorProps) {
     const t = dictionary[lang].calculator;
     const isRTL = lang === 'he';
@@ -29,36 +36,32 @@ export default function PriceCalculator({
     const rawCityEntry = cleanCityKey ? CITIES[cleanCityKey] : undefined;
     const cityEntry = rawCityEntry ? (lang === 'he' ? rawCityEntry.he : rawCityEntry.en) : undefined;
 
-    // Calculator State Machine
-    const [calculatorState, setCalculatorState] = useState<'empty' | 'city_estimate' | 'exact_route'>(
-        cityEntry ? 'city_estimate' : 'empty'
-    );
+    // Direction: Departure (to TLV) vs Arrival (from TLV)
+    const [direction, setDirection] = useState<'to_airport' | 'from_airport'>('to_airport');
+
+    // Place verification state (OPTIONAL — never locks WhatsApp booking!)
     const [hasVerifiedPlace, setHasVerifiedPlace] = useState(false);
 
     // Location & Route
     const [originName, setOriginName] = useState(cityEntry ? cityEntry.name : '');
     const [cityName, setCityName] = useState(cityEntry ? cityEntry.name : '');
-    const [distanceKm, setDistanceKm] = useState<number>(cityEntry ? cityEntry.distance : 0);
-    const [activeRegion, setActiveRegion] = useState(cityEntry?.region || 'central');
+    const [verifiedDistanceKm, setVerifiedDistanceKm] = useState<number>(0);
 
     // Trip Configuration
-    const [passengers, setPassengers] = useState(1);
-    const [luggage, setLuggage] = useState(1);
+    const [passengers, setPassengers] = useState(defaultPassengers);
+    const [luggage, setLuggage] = useState(defaultLuggage);
     const [flightTime, setFlightTime] = useState('');
     const [flightNumber, setFlightNumber] = useState('');
     const [useRoute6, setUseRoute6] = useState(false);
-    const [babySeat, setBabySeat] = useState(false);
+    const [babySeat, setBabySeat] = useState(defaultBabySeat);
+    const [includeReturn, setIncludeReturn] = useState(false);
+    const [returnTime, setReturnTime] = useState('');
 
     // Calculated Outputs
     const [price, setPrice] = useState(0);
     const [breakdown, setBreakdown] = useState<any>(null);
     const [recommendedPickupTime, setRecommendedPickupTime] = useState('');
     const [tripDuration, setTripDuration] = useState(0);
-
-    // User Details & Form State
-    const [name, setName] = useState('');
-    const [isSubmitting, setIsSubmitting] = useState(false);
-    const [errors, setErrors] = useState<{ origin?: string; name?: string; phone?: string }>({});
 
     // GA4 Deduplication Refs
     const hasLoggedEstimateRef = useRef(false);
@@ -74,6 +77,49 @@ export default function PriceCalculator({
         const localISOTime = new Date(tomorrow.getTime() - tzOffset).toISOString().slice(0, 16);
         setFlightTime(localISOTime);
     }, []);
+
+    // Smart city fallback matcher when user types a city name without clicking Google dropdown
+    const matchedCityFallback = useMemo(() => {
+        const trimmed = originName.trim().toLowerCase();
+        if (hasVerifiedPlace || trimmed.length < 2) return null;
+
+        // First check exact match, then substring match (preferring longer names to avoid partial collisions)
+        const entries = Object.entries(CITIES);
+        for (const [key, entry] of entries) {
+            const heName = entry.he.name.toLowerCase();
+            const enName = entry.en.name.toLowerCase();
+            if (trimmed === heName || trimmed === enName) {
+                return { key, data: lang === 'he' ? entry.he : entry.en };
+            }
+        }
+        let bestMatch: { key: string; data: typeof CITIES[string]['he']; len: number } | null = null;
+        for (const [key, entry] of entries) {
+            const heName = entry.he.name.toLowerCase();
+            const enName = entry.en.name.toLowerCase();
+            if (trimmed.includes(heName) && heName.length > (bestMatch?.len || 0)) {
+                bestMatch = { key, data: lang === 'he' ? entry.he : entry.en, len: heName.length };
+            } else if (trimmed.includes(enName) && enName.length > (bestMatch?.len || 0)) {
+                bestMatch = { key, data: lang === 'he' ? entry.he : entry.en, len: enName.length };
+            }
+        }
+        return bestMatch ? { key: bestMatch.key, data: bestMatch.data } : null;
+    }, [originName, hasVerifiedPlace, lang]);
+
+    // Derived effective distance & city (never locks user out)
+    const effectiveDistanceKm = hasVerifiedPlace
+        ? verifiedDistanceKm
+        : matchedCityFallback?.data.distance || cityEntry?.distance || 0;
+
+    const effectiveCityKey = cleanCityKey || matchedCityFallback?.key || cityName || 'general';
+    const effectiveCityName = hasVerifiedPlace
+        ? cityName
+        : matchedCityFallback?.data.name || cityEntry?.name || cityName;
+
+    const calculatorState = hasVerifiedPlace
+        ? 'exact_route'
+        : effectiveDistanceKm > 0
+            ? 'city_estimate'
+            : 'empty';
 
     // Send city_estimate_view once on mount if on city landing
     useEffect(() => {
@@ -91,9 +137,9 @@ export default function PriceCalculator({
 
     // Update Route 6 default when distance changes
     useEffect(() => {
-        if (distanceKm > 80) setUseRoute6(true);
-        else if (distanceKm < 35) setUseRoute6(false);
-    }, [distanceKm]);
+        if (effectiveDistanceKm > 80) setUseRoute6(true);
+        else if (effectiveDistanceKm > 0 && effectiveDistanceKm < 35) setUseRoute6(false);
+    }, [effectiveDistanceKm]);
 
     // Handle Place Selection from AddressAutocomplete
     const handlePlaceSelected = (data: {
@@ -104,11 +150,8 @@ export default function PriceCalculator({
     }) => {
         setOriginName(data.address);
         setCityName(data.cityName || cityName);
-        setDistanceKm(data.distanceKm);
-        setActiveRegion(data.region);
-        setCalculatorState('exact_route');
+        setVerifiedDistanceKm(data.distanceKm);
         setHasVerifiedPlace(true);
-        setErrors(prev => ({ ...prev, origin: undefined }));
 
         sendGAEvent({
             event: 'address_selected',
@@ -119,48 +162,50 @@ export default function PriceCalculator({
         });
     };
 
-    // Handle Manual Text Editing - Immediately Invalidate Verification
+    // Handle Manual Text Editing - gracefully fall back to city estimate if matched
     const handleResetVerification = () => {
         setHasVerifiedPlace(false);
-        if (cityEntry) {
-            setCalculatorState('city_estimate');
-            setDistanceKm(cityEntry.distance);
-        } else {
-            setCalculatorState('empty');
-            setDistanceKm(0);
-            setPrice(0);
-            setBreakdown(null);
-        }
+        setVerifiedDistanceKm(0);
     };
 
     // Pricing Calculation Engine
     useEffect(() => {
-        if (distanceKm <= 0) {
+        if (effectiveDistanceKm <= 0) {
             setPrice(0);
             setBreakdown(null);
+            setRecommendedPickupTime('');
+            setTripDuration(0);
             return;
         }
 
         let kmRate = PRICING_CONSTANTS.KILOMETER_RATE_TARIFF_1;
         let activeTariff = 'A';
 
+        const minPerKm = useRoute6 ? 0.75 : 0.9;
+        const buffer = useRoute6 ? 10 : 15;
+        const tripDurationMin = effectiveDistanceKm * minPerKm + buffer;
+        setTripDuration(Math.round(tripDurationMin));
+
         if (flightTime) {
             const flightDate = new Date(flightTime);
-            const minPerKm = useRoute6 ? 0.75 : 0.9;
-            const buffer = useRoute6 ? 10 : 15;
-            const tripDurationMin = distanceKm * minPerKm + buffer;
-            setTripDuration(Math.round(tripDurationMin));
 
-            // Pickup = Flight Time - 3 hours (180 min) - trip duration
-            const pickupDate = new Date(flightDate.getTime() - (180 + tripDurationMin) * 60 * 1000);
+            // Departure: pickup = flight - 3h - trip duration
+            // Arrival: pickup = landing + 45 min (customs/baggage)
+            const pickupDate = direction === 'to_airport'
+                ? new Date(flightDate.getTime() - (180 + tripDurationMin) * 60 * 1000)
+                : new Date(flightDate.getTime() + 45 * 60 * 1000);
 
-            const formattedPickup = pickupDate.toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB', {
-                day: '2-digit',
-                month: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit'
-            });
-            setRecommendedPickupTime(formattedPickup);
+            if (direction === 'to_airport') {
+                const formattedPickup = pickupDate.toLocaleString(lang === 'he' ? 'he-IL' : 'en-GB', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+                setRecommendedPickupTime(formattedPickup);
+            } else {
+                setRecommendedPickupTime('');
+            }
 
             const tripArrivalDate = new Date(pickupDate.getTime() + tripDurationMin * 60 * 1000);
 
@@ -198,16 +243,16 @@ export default function PriceCalculator({
             ) || PRICING_CONSTANTS.VEHICLE_TYPES[PRICING_CONSTANTS.VEHICLE_TYPES.length - 1];
 
         const vehicleMultiplier = vehicleConfig.multiplier;
-        const regionMultiplier = getDistanceMultiplier(distanceKm);
+        const regionMultiplier = getDistanceMultiplier(effectiveDistanceKm);
 
-        const distancePrice = distanceKm * kmRate * vehicleMultiplier * regionMultiplier;
+        const distancePrice = effectiveDistanceKm * kmRate * vehicleMultiplier * regionMultiplier;
         const startPrice = PRICING_CONSTANTS.START_PRICE * vehicleMultiplier * regionMultiplier;
         const airportFee = PRICING_CONSTANTS.AIRPORT_FEE;
 
         let route6Price = 0;
         if (useRoute6) {
-            if (distanceKm < 35) route6Price = 20;
-            else if (distanceKm < 80) route6Price = 40;
+            if (effectiveDistanceKm < 35) route6Price = 20;
+            else if (effectiveDistanceKm < 80) route6Price = 40;
             else route6Price = 50;
         }
 
@@ -215,8 +260,6 @@ export default function PriceCalculator({
         const babySeatFee = babySeat ? PRICING_CONSTANTS.BABY_SEAT_PRICE : 0;
 
         let total = startPrice + distancePrice + airportFee + route6Fee + babySeatFee;
-
-        // Round up to nearest 10
         total = Math.ceil(total / 10) * 10;
 
         if (Number.isFinite(total) && total > 0) {
@@ -232,148 +275,170 @@ export default function PriceCalculator({
                 tariff: activeTariff
             });
         }
-    }, [distanceKm, passengers, luggage, flightTime, useRoute6, babySeat, lang]);
+    }, [effectiveDistanceKm, passengers, luggage, flightTime, useRoute6, babySeat, direction, lang]);
 
-    // Handle WhatsApp Lead Booking
-    const handleBooking = () => {
-        const newErrors: { origin?: string; name?: string; phone?: string } = {};
+    // Build WhatsApp URL reactively so the CTA is a pure native <a> (zero popup blocker risk!)
+    const whatsappUrl = useMemo(() => {
+        const currentVehicle =
+            PRICING_CONSTANTS.VEHICLE_TYPES.find(
+                v => passengers <= v.maxPassengers && luggage <= v.maxLuggage
+            ) || PRICING_CONSTANTS.VEHICLE_TYPES[PRICING_CONSTANTS.VEHICLE_TYPES.length - 1];
 
-        // Lock if place is not verified from Google Places
-        if (!hasVerifiedPlace) {
-            newErrors.origin = isRTL
-                ? `נא לבחור כתובת מדויקת מתוך הרשימה ב${cityName || 'עיר'} לקבלת מחיר סופי ומסלול`
-                : `Please select an exact address from the list in ${cityName || 'the city'} for final fare`;
+        const vehicleLabel = lang === 'he' ? currentVehicle.nameHe : currentVehicle.nameEn;
+        const locationText = originName.trim() || effectiveCityName || (isRTL ? 'יתואם בצ׳אט' : 'To be confirmed in chat');
+        const directionText = direction === 'to_airport'
+            ? (isRTL ? 'לנתב״ג (המראה)' : 'To Ben Gurion Airport (Departure)')
+            : (isRTL ? 'מנתב״ג (נחיתה)' : 'From Ben Gurion Airport (Arrival)');
+
+        const lines: string[] = [];
+        if (isRTL) {
+            lines.push('היי מוניות גולדה, אשמח להזמין מונית:');
+            lines.push(`כיוון: ${directionText}`);
+            lines.push(`${direction === 'to_airport' ? 'כתובת / עיר איסוף' : 'יעד הנסיעה'}: ${locationText}`);
+            if (flightTime) {
+                lines.push(`${direction === 'to_airport' ? 'מועד המראה' : 'מועד נחיתה'}: ${flightTime.replace('T', ' ')}`);
+            }
+            if (flightNumber.trim()) lines.push(`מספר טיסה: ${flightNumber.trim()}`);
+            lines.push(`נוסעים: ${passengers} (${vehicleLabel})`);
+            lines.push(`מזוודות: ${luggage}`);
+            if (babySeat) lines.push('כסא תינוק: כן');
+            if (useRoute6) lines.push('כביש 6: כן');
+            if (includeReturn) {
+                lines.push('נסיעת חזור: כן — מעוניין גם בשריון חזור (הטבת הלוך-חזור VIP)');
+                if (returnTime) lines.push(`מועד חזור משוער: ${returnTime.replace('T', ' ')}`);
+            }
+            if (direction === 'to_airport' && recommendedPickupTime) {
+                lines.push(`שעת איסוף מומלצת: ${recommendedPickupTime}`);
+            }
+            if (price > 0) {
+                lines.push(`הערכת מחיר באתר: ${hasVerifiedPlace ? '' : 'החל מ-'}${price}₪`);
+            }
+        } else {
+            lines.push("Hi GoldaCabs, I'd like to book a taxi:");
+            lines.push(`Direction: ${directionText}`);
+            lines.push(`${direction === 'to_airport' ? 'Pickup' : 'Drop-off'}: ${locationText}`);
+            if (flightTime) {
+                lines.push(`${direction === 'to_airport' ? 'Departure' : 'Landing'}: ${flightTime.replace('T', ' ')}`);
+            }
+            if (flightNumber.trim()) lines.push(`Flight No: ${flightNumber.trim()}`);
+            lines.push(`Passengers: ${passengers} (${vehicleLabel})`);
+            lines.push(`Luggage: ${luggage}`);
+            if (babySeat) lines.push('Baby Seat: Yes');
+            if (useRoute6) lines.push('Highway 6: Yes');
+            if (includeReturn) {
+                lines.push('Return Trip: Yes — please include VIP round-trip return');
+                if (returnTime) lines.push(`Est. Return: ${returnTime.replace('T', ' ')}`);
+            }
+            if (direction === 'to_airport' && recommendedPickupTime) {
+                lines.push(`Recommended Pickup: ${recommendedPickupTime}`);
+            }
+            if (price > 0) {
+                lines.push(`Website Estimate: ${hasVerifiedPlace ? '' : 'From '}₪${price}`);
+            }
         }
 
-        if (!name || name.trim().length < 2) {
-            newErrors.name = isRTL ? 'נא להזין שם מלא' : 'Name is required';
-        }
+        return buildWhatsAppUrl(lines.join('\n'));
+    }, [direction, originName, effectiveCityName, flightTime, flightNumber, passengers, luggage, babySeat, useRoute6, includeReturn, returnTime, recommendedPickupTime, price, hasVerifiedPlace, isRTL, lang]);
 
-        if (Object.keys(newErrors).length > 0) {
-            setErrors(newErrors);
-            sendGAEvent({
-                event: 'calculator_validation_error',
-                source_city: cleanCityKey || cityName || 'general',
-                page_type: cleanCityKey ? 'city_landing' : 'home',
-                calculator_state: calculatorState,
-                error_fields: Object.keys(newErrors).join(','),
-                page_language: lang
-            });
-            return;
-        }
-
-        setErrors({});
-        setIsSubmitting(true);
-
-        const derivedCity = cityName || (originName.includes(',') ? originName.split(',').slice(-2, -1)[0]?.trim() : '');
-        const displayCity = derivedCity || originName;
-
-        const message = t.whatsapp_msg
-            .replace('{0}', name)
-            .replace('{1}', originName)
-            .replace('{2}', flightTime.replace('T', ' '))
-            .replace('{3}', flightNumber || '-')
-            .replace('{4}', `${passengers} (${breakdown?.vehicleName || 'Standard'})`)
-            .replace('{5}', luggage.toString())
-            .replace('{6}', price.toString())
-            .replace('{7}', babySeat ? (isRTL ? 'כן' : 'Yes') : (isRTL ? 'לא' : 'No'))
-            .replace('{8}', useRoute6 ? (isRTL ? 'כן' : 'Yes') : (isRTL ? 'לא' : 'No'))
-            .replace('{9}', recommendedPickupTime)
-            .replace('{10}', displayCity);
-
-        const encodedMessage = encodeURIComponent(message);
-        const whatsappUrl = `https://wa.me/972547438110?text=${encodedMessage}`;
-
-        const newWindow = window.open(whatsappUrl, '_blank');
-
-        // Fire generate_lead strictly if window open was initiated
-        if (newWindow !== null) {
-            sendGAEvent({
-                event: 'generate_lead',
-                currency: 'ILS',
-                value: Number.isFinite(price) ? Number(price) : 0,
-                source_city: cleanCityKey || derivedCity || 'general',
-                page_type: cleanCityKey ? 'city_landing' : 'home',
-                calculator_state: calculatorState,
-                cta_location: 'calculator',
-                contact_method: 'whatsapp',
-                pickup_location: originName,
-                vehicle_type: breakdown?.vehicleName,
-                passengers_count: passengers,
-                luggage_count: luggage,
-                use_route6: useRoute6 ? 'yes' : 'no',
-                use_babyseat: babySeat ? 'yes' : 'no',
-                pickup_time: recommendedPickupTime,
-                page_language: lang
-            });
-        }
-
-        setIsSubmitting(false);
+    const handleTrackLead = () => {
+        sendGAEvent({
+            event: 'generate_lead',
+            currency: 'ILS',
+            value: Number.isFinite(price) ? Number(price) : 0,
+            source_city: effectiveCityKey,
+            page_type: cleanCityKey ? 'city_landing' : 'home',
+            calculator_state: calculatorState,
+            direction,
+            cta_location: 'calculator',
+            contact_method: 'whatsapp',
+            pickup_location: originName || effectiveCityName || '',
+            vehicle_type: breakdown?.vehicleName,
+            passengers_count: passengers,
+            luggage_count: luggage,
+            use_route6: useRoute6 ? 'yes' : 'no',
+            use_babyseat: babySeat ? 'yes' : 'no',
+            pickup_time: recommendedPickupTime,
+            page_language: lang
+        });
+        sendGAEvent({
+            event: 'whatsapp_click',
+            cta_location: 'calculator',
+            source_city: effectiveCityKey,
+            direction,
+            page_language: lang
+        });
     };
 
-    // Safe mathematical readiness check: NEVER allow NaN or ₪0
-    const isPriceReady =
-        hasVerifiedPlace &&
-        breakdown &&
-        Number.isFinite(breakdown.distance) &&
-        Number.isFinite(breakdown.start) &&
-        Number.isFinite(price) &&
-        price > 0 &&
-        Number.isFinite(distanceKm) &&
-        distanceKm > 0;
+    const isPriceReady = Number.isFinite(price) && price > 0 && Number.isFinite(effectiveDistanceKm) && effectiveDistanceKm > 0;
 
     return (
         <div
-            className={`w-full bg-surface/80 backdrop-blur-xl border border-white/10 rounded-3xl p-5 sm:p-6 shadow-2xl relative overflow-hidden group ${isRTL ? 'text-right' : 'text-left'}`}
+            className={`w-full bg-[#111111]/90 backdrop-blur-xl border border-gold/20 rounded-3xl p-4 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)] relative overflow-hidden group ${isRTL ? 'text-right' : 'text-left'}`}
             dir={isRTL ? 'rtl' : 'ltr'}
         >
-            {/* Background Glow */}
+            {/* Subtle Gold Ambient Glow */}
             <div
-                className={`absolute -top-20 w-40 h-40 bg-gold/20 rounded-full blur-3xl pointer-events-none group-hover:bg-gold/30 transition-all duration-500 ${isRTL ? 'left-0' : 'right-0'}`}
+                className={`absolute -top-24 w-48 h-48 bg-gold/15 rounded-full blur-3xl pointer-events-none transition-all duration-500 ${isRTL ? 'left-0' : 'right-0'}`}
             />
 
-            <div className="relative z-10 space-y-6">
-                {/* Header with state indicator */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-white/5 pb-4">
-                    <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                        <Clock className="w-5 h-5 text-gold" />
-                        {t.title}
+            <div className="relative z-10 space-y-4 sm:space-y-5">
+                {/* Header */}
+                <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-white flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-gold shrink-0" />
+                        <span>{t.title}</span>
                     </h2>
 
-                    {cityEntry && (
-                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold/10 border border-gold/20 text-gold text-xs font-medium">
-                            <MapPin className="w-3.5 h-3.5" />
-                            <span>{cityEntry.name} ({cityEntry.distance} {isRTL ? 'ק"מ' : 'km'})</span>
+                    {effectiveCityName && effectiveDistanceKm > 0 && (
+                        <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold/10 border border-gold/25 text-gold text-[11px] font-semibold shrink-0">
+                            <MapPin className="w-3 h-3" />
+                            <span>{effectiveCityName}</span>
                         </div>
                     )}
                 </div>
 
-                {/* City Baseline Guidance Alert */}
-                {cityEntry && !hasVerifiedPlace && (
-                    <div className="bg-gold/10 border border-gold/20 rounded-2xl p-3 flex items-center gap-3 text-xs text-gold/90">
-                        <Info className="w-4 h-4 shrink-0 text-gold" />
-                        <span>
-                            {isRTL
-                                ? `מוצגת הערכת מחיר ממרכז ${cityEntry.name}. בחרו כתובת מדויקת לקבלת מחיר סופי ומסלול.`
-                                : `Showing baseline estimate from central ${cityEntry.name}. Select an exact address for final route & fare.`}
-                        </span>
-                    </div>
-                )}
+                {/* Direction Toggle (Departure vs Arrival) */}
+                <div className="grid grid-cols-2 gap-1.5 p-1 bg-black/50 border border-white/10 rounded-2xl">
+                    <button
+                        type="button"
+                        onClick={() => setDirection('to_airport')}
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                            direction === 'to_airport'
+                                ? 'bg-gold text-[#050505] shadow-[0_0_15px_rgba(212,175,55,0.25)]'
+                                : 'text-gray-400 hover:text-white'
+                        }`}
+                    >
+                        <PlaneTakeoff className="w-4 h-4 shrink-0" />
+                        <span>{t.to_airport}</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setDirection('from_airport')}
+                        className={`flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                            direction === 'from_airport'
+                                ? 'bg-gold text-[#050505] shadow-[0_0_15px_rgba(212,175,55,0.25)]'
+                                : 'text-gray-400 hover:text-white'
+                        }`}
+                    >
+                        <PlaneLanding className="w-4 h-4 shrink-0" />
+                        <span>{t.from_airport}</span>
+                    </button>
+                </div>
 
-                {/* Address Selection with Isolated AddressAutocomplete */}
-                <div className="space-y-2">
-                    <label className="text-sm text-gray-400 flex items-center justify-between">
-                        <span>{t.pickup_label}</span>
+                {/* Address Selection */}
+                <div className="space-y-1.5">
+                    <label className="text-xs sm:text-sm text-gray-300 font-medium flex items-center justify-between">
+                        <span>{direction === 'to_airport' ? t.pickup_label : t.destination_label}</span>
                         {hasVerifiedPlace ? (
-                            <span className="text-emerald-400 text-xs flex items-center gap-1">
+                            <span className="text-emerald-400 text-[11px] font-semibold flex items-center gap-1">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
-                                {isRTL ? 'כתובת מאומתת' : 'Address verified'}
+                                {isRTL ? 'כתובת מדויקת' : 'Exact route'}
                             </span>
-                        ) : (
-                            <span className="text-xs text-gray-500">
-                                {isRTL ? 'יש לבחור מהרשימה' : 'Select from list'}
+                        ) : effectiveDistanceKm > 0 ? (
+                            <span className="text-gold/80 text-[11px]">
+                                {isRTL ? 'הערכה לפי עיר' : 'City estimate'}
                             </span>
-                        )}
+                        ) : null}
                     </label>
 
                     <AddressAutocomplete
@@ -384,7 +449,7 @@ export default function PriceCalculator({
                                 hasStartedInputRef.current = true;
                                 sendGAEvent({
                                     event: 'address_selection_start',
-                                    source_city: cleanCityKey || cityName || 'general',
+                                    source_city: effectiveCityKey,
                                     page_type: cleanCityKey ? 'city_landing' : 'home',
                                     page_language: lang
                                 });
@@ -394,86 +459,107 @@ export default function PriceCalculator({
                         onResetVerification={handleResetVerification}
                         placeholder={
                             cityEntry
-                                ? (isRTL ? `הזינו כתובת מדויקת ב${cityEntry.name}...` : `Enter exact address in ${cityEntry.name}...`)
+                                ? (isRTL ? `רחוב ב${cityEntry.name} (או השאירו עיר)...` : `Street in ${cityEntry.name} (optional)...`)
                                 : t.pickup_placeholder
                         }
                         isRTL={isRTL}
                     />
-
-                    {errors.origin && <p className="text-red-500 text-xs mt-1">{errors.origin}</p>}
                 </div>
 
                 {/* Flight & Date Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-2 relative">
-                        <label className="text-sm text-gray-400">{t.flight_no_label}</label>
-                        <div className="relative group/flight">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                        <label className="text-xs text-gray-400 font-medium">
+                            {direction === 'to_airport' ? t.date_label : t.arrival_date_label}
+                        </label>
+                        <input
+                            type="datetime-local"
+                            value={flightTime}
+                            onChange={e => setFlightTime(e.target.value)}
+                            className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:border-gold/50 outline-none [color-scheme:dark] text-sm font-sans"
+                        />
+                    </div>
+
+                    <div className="space-y-1.5 relative">
+                        <label className="text-xs text-gray-400 font-medium">{t.flight_no_label}</label>
+                        <div className="relative">
                             <input
                                 type="text"
                                 placeholder={t.flight_no_placeholder}
                                 value={flightNumber}
                                 onChange={e => setFlightNumber(e.target.value.toUpperCase())}
-                                className={`w-full bg-dark-bg/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-gold/50 outline-none placeholder:text-gray-600 transition-all uppercase ${isRTL ? 'pl-12' : 'pr-12'}`}
+                                className={`w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-white focus:border-gold/50 outline-none placeholder:text-gray-600 transition-all uppercase text-sm ${isRTL ? 'pl-10' : 'pr-10'}`}
                             />
-                            <div className={`absolute top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center ${isRTL ? 'left-3' : 'right-3'}`}>
-                                <Plane className={`text-gray-500 w-4 h-4 ${isRTL ? 'rotate-[-45deg]' : 'rotate-[45deg]'}`} />
-                            </div>
+                            <Plane className={`absolute top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 pointer-events-none ${isRTL ? 'left-3' : 'right-3'} ${isRTL ? 'rotate-[-45deg]' : 'rotate-[45deg]'}`} />
                         </div>
-                    </div>
-
-                    <div className="space-y-2">
-                        <label className="text-sm text-gold/90 font-medium">{t.date_label}</label>
-                        <input
-                            type="datetime-local"
-                            value={flightTime}
-                            onChange={e => setFlightTime(e.target.value)}
-                            className="w-full bg-dark-bg/50 border border-white/10 rounded-xl px-4 py-3 text-white focus:border-gold/50 outline-none [color-scheme:dark] text-sm font-sans"
-                        />
                     </div>
                 </div>
 
-                {/* Recommended Pickup Time */}
-                <AnimatePresence>
-                    {distanceKm > 0 && recommendedPickupTime && (
+                {/* Recommended Pickup / Arrival Flight Tracking Banner */}
+                <AnimatePresence mode="wait">
+                    {direction === 'to_airport' && effectiveDistanceKm > 0 && recommendedPickupTime ? (
                         <motion.div
-                            initial={{ opacity: 0, scale: 0.95 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="bg-white/5 border border-white/10 rounded-2xl p-4 flex items-center gap-4 group/pickup"
+                            key="departure-info"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            className="bg-white/5 border border-white/10 rounded-2xl px-3.5 py-3 flex items-center gap-3"
                         >
-                            <div className="bg-gold/10 p-3 rounded-xl text-gold group-hover/pickup:rotate-12 transition-transform">
-                                <Clock className="w-5 h-5" />
+                            <div className="bg-gold/15 p-2 rounded-xl text-gold shrink-0">
+                                <Clock className="w-4 h-4" />
                             </div>
-                            <div>
-                                <span className="text-xs text-gray-400 block mb-0.5">
-                                    {isRTL ? 'שעת איסוף מומלצת (3 שעות לפני המראה):' : 'Recommended Pickup (3h before flight):'}
+                            <div className="min-w-0">
+                                <span className="text-[11px] text-gray-400 block">
+                                    {isRTL ? 'איסוף מומלץ (3 שעות לפני המראה):' : 'Recommended pickup (3h before flight):'}
                                 </span>
-                                <span className="font-bold text-white text-lg font-mono tracking-tight text-gold">
-                                    {recommendedPickupTime}
+                                <div className="flex flex-wrap items-baseline gap-x-2">
+                                    <span className="font-bold text-gold text-base font-mono">{recommendedPickupTime}</span>
+                                    <span className="text-[11px] text-gray-400">
+                                        {isRTL ? `• כ-${tripDuration} דק׳ נסיעה` : `• ~${tripDuration} min drive`}
+                                    </span>
+                                </div>
+                            </div>
+                        </motion.div>
+                    ) : direction === 'from_airport' ? (
+                        <motion.div
+                            key="arrival-info"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl px-3.5 py-3 flex items-center gap-3"
+                        >
+                            <div className="bg-emerald-500/20 p-2 rounded-xl text-emerald-400 shrink-0">
+                                <ShieldCheck className="w-4 h-4" />
+                            </div>
+                            <div className="text-xs text-gray-200 leading-relaxed">
+                                <span className="font-bold text-emerald-300">
+                                    {isRTL ? 'מעקב טיסה בזמן אמת' : 'Live flight tracking included'}
                                 </span>
-                                <span className="text-[10px] text-gray-500 block mt-0.5">
-                                    {isRTL ? `זמן נסיעה משוער: כ-${tripDuration} דקות` : `Est. driving time: ~${tripDuration} min`}
+                                <span className="block text-[11px] text-gray-300">
+                                    {isRTL
+                                        ? `הנהג ימתין לכם בטרמינל (ללא חיוב על עיכוב בטיסה)${tripDuration > 0 ? ` • כ-${tripDuration} דק׳ נסיעה` : ''}`
+                                        : `Driver waits at terminal (no delay fee)${tripDuration > 0 ? ` • ~${tripDuration} min drive` : ''}`}
                                 </span>
                             </div>
                         </motion.div>
-                    )}
+                    ) : null}
                 </AnimatePresence>
 
                 {/* Passengers & Luggage Selectors */}
-                <div className="grid grid-cols-2 gap-3 sm:gap-4">
-                    {/* Passengers Card */}
-                    <div className="bg-dark-bg/30 border border-white/5 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-3">
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="bg-black/35 border border-white/10 p-3 rounded-2xl space-y-2">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 sm:gap-2.5">
-                                <Users className="w-4 h-4 sm:w-5 sm:h-5 text-gold/80 shrink-0" />
-                                <span className="text-xs text-gray-400 font-medium">{t.passengers}</span>
-                            </div>
-                            <span className="font-bold text-white text-base sm:text-lg font-mono">{passengers}</span>
+                            <span className="flex items-center gap-1.5 text-xs text-gray-300 font-medium">
+                                <Users className="w-4 h-4 text-gold" />
+                                {t.passengers}
+                            </span>
+                            <span className="font-extrabold text-white text-base font-mono">{passengers}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 pt-2 border-t border-white/5">
+                        <div className="flex items-center gap-1.5">
                             <button
                                 type="button"
                                 onClick={() => setPassengers(Math.max(1, passengers - 1))}
-                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/5"
+                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 cursor-pointer"
                                 aria-label="Decrease passengers"
                             >
                                 <Minus className="w-3.5 h-3.5" />
@@ -481,7 +567,7 @@ export default function PriceCalculator({
                             <button
                                 type="button"
                                 onClick={() => setPassengers(Math.min(PRICING_CONSTANTS.MAX_PASSENGERS, passengers + 1))}
-                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/5"
+                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 cursor-pointer"
                                 aria-label="Increase passengers"
                             >
                                 <Plus className="w-3.5 h-3.5" />
@@ -489,20 +575,19 @@ export default function PriceCalculator({
                         </div>
                     </div>
 
-                    {/* Luggage Card */}
-                    <div className="bg-dark-bg/30 border border-white/5 p-3.5 sm:p-4 rounded-2xl flex flex-col justify-between gap-3">
+                    <div className="bg-black/35 border border-white/10 p-3 rounded-2xl space-y-2">
                         <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2 sm:gap-2.5">
-                                <Briefcase className="w-4 h-4 sm:w-5 sm:h-5 text-gold/80 shrink-0" />
-                                <span className="text-xs text-gray-400 font-medium">{t.luggage}</span>
-                            </div>
-                            <span className="font-bold text-white text-base sm:text-lg font-mono">{luggage}</span>
+                            <span className="flex items-center gap-1.5 text-xs text-gray-300 font-medium">
+                                <Briefcase className="w-4 h-4 text-gold" />
+                                {t.luggage}
+                            </span>
+                            <span className="font-extrabold text-white text-base font-mono">{luggage}</span>
                         </div>
-                        <div className="flex items-center gap-1.5 pt-2 border-t border-white/5">
+                        <div className="flex items-center gap-1.5">
                             <button
                                 type="button"
                                 onClick={() => setLuggage(Math.max(0, luggage - 1))}
-                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/5"
+                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 cursor-pointer"
                                 aria-label="Decrease luggage"
                             >
                                 <Minus className="w-3.5 h-3.5" />
@@ -510,7 +595,7 @@ export default function PriceCalculator({
                             <button
                                 type="button"
                                 onClick={() => setLuggage(Math.min(PRICING_CONSTANTS.MAX_LUGGAGE, luggage + 1))}
-                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/5"
+                                className="flex-1 h-8 rounded-lg bg-white/5 hover:bg-white/10 active:scale-95 text-white flex items-center justify-center transition-all border border-white/10 cursor-pointer"
                                 aria-label="Increase luggage"
                             >
                                 <Plus className="w-3.5 h-3.5" />
@@ -519,203 +604,176 @@ export default function PriceCalculator({
                     </div>
                 </div>
 
-                {/* Toggles (Route 6 & Baby Seat) */}
-                <div className="space-y-3">
-                    {distanceKm > 20 && (
-                        <div
+                {/* Compact Add-on Toggles */}
+                <div className="flex flex-wrap gap-2">
+                    {effectiveDistanceKm > 20 && (
+                        <button
+                            type="button"
                             onClick={() => setUseRoute6(!useRoute6)}
-                            className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${useRoute6 ? 'bg-gold/10 border-gold/40' : 'bg-dark-bg/30 border-white/5 hover:border-white/20'}`}
+                            className={`flex-1 min-w-[140px] flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                                useRoute6
+                                    ? 'bg-gold/15 border-gold/50 text-gold'
+                                    : 'bg-black/30 border-white/10 text-gray-400 hover:border-white/20'
+                            }`}
                         >
-                            <div className="flex items-center gap-3">
-                                <div className={`w-5 h-5 rounded flex items-center justify-center border ${useRoute6 ? 'bg-gold border-gold text-black' : 'border-gray-500'}`}>
-                                    {useRoute6 && <CheckCircle2 className="w-3.5 h-3.5" />}
-                                </div>
-                                <span className={`text-sm ${useRoute6 ? 'text-gold' : 'text-gray-400'}`}>{t.route6}</span>
-                            </div>
-                            <span className="text-xs font-mono text-gray-500">
-                                +{useRoute6 ? (distanceKm < 35 ? '20' : distanceKm < 80 ? '40' : '50') : '0'}₪
+                            <span>{isRTL ? 'כביש 6 (הכי מהיר)' : 'Highway 6'}</span>
+                            <span className="font-mono text-[11px]">
+                                +{effectiveDistanceKm < 35 ? '20' : effectiveDistanceKm < 80 ? '40' : '50'}₪
                             </span>
-                        </div>
+                        </button>
                     )}
 
-                    <div
+                    <button
+                        type="button"
                         onClick={() => setBabySeat(!babySeat)}
-                        className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${babySeat ? 'bg-gold/10 border-gold/40' : 'bg-dark-bg/30 border-white/5 hover:border-white/20'}`}
+                        className={`flex-1 min-w-[140px] flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                            babySeat
+                                ? 'bg-gold/15 border-gold/50 text-gold'
+                                : 'bg-black/30 border-white/10 text-gray-400 hover:border-white/20'
+                        }`}
                     >
-                        <div className="flex items-center gap-3">
-                            <div className={`w-5 h-5 rounded flex items-center justify-center border ${babySeat ? 'bg-gold border-gold text-black' : 'border-gray-500'}`}>
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                            </div>
-                            <span className={`text-sm ${babySeat ? 'text-gold' : 'text-gray-400'}`}>{t.baby_seat}</span>
-                        </div>
-                        <Users className={`w-4 h-4 ${babySeat ? 'text-gold' : 'text-gray-600'}`} />
-                    </div>
+                        <span>{isRTL ? 'כסא תינוק' : 'Baby seat'}</span>
+                        <span className="font-mono text-[11px]">+{PRICING_CONSTANTS.BABY_SEAT_PRICE}₪</span>
+                    </button>
                 </div>
 
-                <div className="h-px bg-white/10 w-full" />
-
-                {/* Price Breakdown */}
-                <div className="space-y-1">
-                    <div className="flex justify-between text-xs text-gray-400 font-medium">
-                        <span>{t.base_price}</span>
-                        <span>
-                            {isPriceReady
-                                ? `₪${Math.round(breakdown.distance + breakdown.start)}`
-                                : cityEntry
-                                ? `החל מ-₪${cityEntry.price}`
-                                : '—'}
+                {/* 1-Click Round-Trip Upsell Toggle */}
+                <div className="space-y-2">
+                    <button
+                        type="button"
+                        onClick={() => setIncludeReturn(!includeReturn)}
+                        className={`w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-2xl border text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                            includeReturn
+                                ? 'bg-emerald-500/15 border-emerald-400/50 text-emerald-300 shadow-[0_0_16px_rgba(16,185,129,0.15)]'
+                                : 'bg-gold/[0.06] border-gold/25 text-gold/95 hover:border-gold/50 hover:bg-gold/10'
+                        }`}
+                    >
+                        <span className="text-start">
+                            {isRTL
+                                ? '✨ שריין גם איסוף בחזור מנתב״ג (הטבת הלוך-חזור VIP)'
+                                : '✨ Add return pickup from TLV (VIP Round-Trip)'}
                         </span>
-                    </div>
-
-                    <div className="flex justify-between text-xs text-gray-500">
-                        <span className="flex items-center gap-1">
-                            {t.airport_fee}
-                            <Info className="w-2.5 h-2.5 opacity-50" />
+                        <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                            includeReturn ? 'bg-emerald-400 border-emerald-400 text-[#050505]' : 'border-gold/50'
+                        }`}>
+                            {includeReturn && <CheckCircle2 className="w-3.5 h-3.5" />}
                         </span>
-                        <span>₪{PRICING_CONSTANTS.AIRPORT_FEE}</span>
-                    </div>
+                    </button>
 
-                    {breakdown?.vehicleMultiplier > 1 && (
-                        <div className="flex justify-between text-xs text-gold/80">
-                            <span>{breakdown?.vehicleName} (Factor x{breakdown?.vehicleMultiplier})</span>
-                            <span className="flex items-center gap-1"><Info className="w-3 h-3" /></span>
-                        </div>
-                    )}
-
-                    {(breakdown?.tariff === 'B' || breakdown?.tariff?.includes('B')) && (
-                        <div className="flex justify-between text-xs text-gold/80">
-                            <span>{t.night_tariff}</span>
-                            <span className="flex items-center gap-1"><Info className="w-3 h-3" /></span>
-                        </div>
-                    )}
-
-                    {(breakdown?.tariff === 'C' || breakdown?.tariff?.includes('C')) && (
-                        <div className="flex justify-between text-xs text-gold/80">
-                            <span>{t.shabbat_tariff}</span>
-                            <span className="flex items-center gap-1"><Info className="w-3 h-3" /></span>
-                        </div>
-                    )}
-
-                    {useRoute6 && (
-                        <div className="flex justify-between text-xs text-gold/80">
-                            <span>{t.route6_fee}</span>
-                            <span>₪{breakdown?.route6 || 0}</span>
-                        </div>
-                    )}
-
-                    {babySeat && (
-                        <div className="flex justify-between text-xs text-gold/80">
-                            <span>{t.baby_seat_fee}</span>
-                            <span>₪{PRICING_CONSTANTS.BABY_SEAT_PRICE}</span>
+                    {includeReturn && (
+                        <div className="bg-black/35 border border-emerald-500/25 rounded-2xl p-3 space-y-1.5">
+                            <label className="text-[11px] text-emerald-200/90 font-medium block">
+                                {isRTL
+                                    ? 'מועד נחיתה / חזור משוער (אופציונלי — ניתן לעדכן גם בהמשך)'
+                                    : 'Est. return landing time (optional — can confirm later)'}
+                            </label>
+                            <input
+                                type="datetime-local"
+                                value={returnTime}
+                                onChange={e => setReturnTime(e.target.value)}
+                                className="w-full bg-black/50 border border-white/10 rounded-xl px-3 py-2 text-white focus:border-emerald-400/60 outline-none [color-scheme:dark] text-xs sm:text-sm font-sans"
+                            />
                         </div>
                     )}
                 </div>
 
                 {/* Total Price Display */}
-                <div className="flex items-end justify-between bg-dark-bg/50 p-4 rounded-2xl border border-white/5">
-                    <div>
-                        <span className="text-gray-400 text-sm block mb-1">
-                            {hasVerifiedPlace
-                                ? t.total
-                                : isRTL
-                                ? 'הערכת מחיר התחלתית'
-                                : 'Initial Price Estimate'}
+                <div className="bg-black/55 border border-white/10 rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div className="space-y-1">
+                        <span className="text-xs sm:text-sm text-gray-300 font-medium block">
+                            {isPriceReady
+                                ? (hasVerifiedPlace ? t.total : (isRTL ? 'הערכת מחיר התחלתית' : 'Starting Estimate'))
+                                : (isRTL ? 'הצעת מחיר מיידית' : 'Instant Quote')}
                         </span>
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-gray-300">{t.vat_included}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-300">
+                                {t.vat_included}
+                            </span>
+                            {breakdown?.vehicleMultiplier > 1 && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold/15 text-gold border border-gold/25">
+                                    {breakdown.vehicleName}
+                                </span>
+                            )}
+                            {includeReturn && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">
+                                    {isRTL ? '+ שריון חזור VIP' : '+ VIP Return'}
+                                </span>
+                            )}
+                            {breakdown?.tariff && breakdown.tariff !== 'A' && (
+                                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gold/90 flex items-center gap-0.5">
+                                    <Info className="w-2.5 h-2.5" />
+                                    {breakdown.tariff.includes('C')
+                                        ? (isRTL ? 'תעריף שבת/חג' : 'Shabbat rate')
+                                        : (isRTL ? 'תעריף לילה/סופ״ש' : 'Night rate')}
+                                </span>
+                            )}
                         </div>
                     </div>
 
-                    <div className="text-right">
+                    <div className={isRTL ? 'text-left' : 'text-right'}>
                         {isPriceReady ? (
                             <AnimatePresence mode="wait">
-                                <motion.span
-                                    key={price}
-                                    initial={{ opacity: 0, y: 10 }}
+                                <motion.div
+                                    key={`${price}-${hasVerifiedPlace}`}
+                                    initial={{ opacity: 0, y: 6 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: -10 }}
-                                    className="text-4xl font-bold text-white block font-mono tracking-tight"
+                                    exit={{ opacity: 0, y: -6 }}
                                 >
-                                    ₪{price}
-                                </motion.span>
+                                    {!hasVerifiedPlace && (
+                                        <span className="text-[11px] text-gold font-medium block">
+                                            {isRTL ? 'החל מ-' : 'From '}
+                                        </span>
+                                    )}
+                                    <span className="text-3xl sm:text-4xl font-extrabold text-white font-mono tracking-tight">
+                                        ₪{price}
+                                    </span>
+                                </motion.div>
                             </AnimatePresence>
-                        ) : cityEntry ? (
-                            <div>
-                                <span className="text-xs text-gold/80 block">{isRTL ? 'החל מ-' : 'From '}</span>
-                                <span className="text-3xl font-bold text-white block font-mono tracking-tight">
-                                    ₪{cityEntry.price}
-                                </span>
-                            </div>
                         ) : (
-                            <div>
-                                <span className="text-2xl font-bold text-gray-500 block font-mono tracking-tight">—</span>
-                                <span className="text-[11px] text-gold/80 block mt-0.5">
-                                    {isRTL ? 'בחרו כתובת' : 'Select address'}
-                                </span>
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                {/* Disclaimer */}
-                <p className="text-[10px] text-gray-400 italic px-2">
-                    {t.disclaimer}
-                </p>
-
-                {/* User Details (Name only - since WhatsApp already provides the client's phone number) */}
-                <div className="pt-2 border-t border-white/5">
-                    <div className="space-y-1">
-                        <label className="text-xs text-gray-400">{t.full_name}</label>
-                        <div className="relative">
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={e => {
-                                    setName(e.target.value);
-                                    setErrors(prev => ({ ...prev, name: undefined }));
-                                }}
-                                placeholder={isRTL ? "ישראל ישראלי" : "John Doe"}
-                                className={`w-full bg-dark-bg/50 border ${errors.name ? 'border-red-500' : 'border-white/10'} rounded-xl px-4 py-2.5 text-white text-sm focus:border-gold/50 outline-none ${isRTL ? 'pl-9' : 'pr-9'}`}
-                            />
-                            <User className={`absolute top-1/2 -translate-y-1/2 text-gray-500 w-4 h-4 ${isRTL ? 'left-3' : 'right-3'}`} />
-                        </div>
-                        {errors.name && <p className="text-red-500 text-xs mt-0.5">{errors.name}</p>}
-                    </div>
-                </div>
-
-                {/* Booking Button: Guidance State if Unverified, Booking State when Exact Route */}
-                {!hasVerifiedPlace ? (
-                    <div className="space-y-2">
-                        <button
-                            type="button"
-                            onClick={handleBooking}
-                            className="w-full bg-white/10 hover:bg-white/15 text-gray-300 py-4 rounded-xl font-bold text-base transition-all border border-white/10 flex items-center justify-center gap-2 cursor-pointer"
-                        >
-                            <MapPin className="w-4 h-4 text-gold" />
-                            <span>
-                                {isRTL
-                                    ? `נא לבחור כתובת איסוף ב${cityName || 'עיר'} לקבלת מחיר סופי`
-                                    : `Select exact pickup address in ${cityName || 'city'} for final price`}
+                            <span className="text-sm font-bold text-gold leading-tight block">
+                                {isRTL ? 'מותאם אישית\nבוואטסאפ' : 'Custom quote\non WhatsApp'}
                             </span>
-                        </button>
-                    </div>
-                ) : (
-                    <button
-                        type="button"
-                        onClick={handleBooking}
-                        disabled={isSubmitting}
-                        className="w-full bg-gold hover:bg-gold-hover text-dark-bg py-4 rounded-xl font-bold text-lg transition-all shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)] active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                        {isSubmitting ? (
-                            <>
-                                <Loader2 className="w-5 h-5 animate-spin" />
-                                <span>{t.submitting}</span>
-                            </>
-                        ) : (
-                            <span>{t.submit_btn}</span>
                         )}
-                    </button>
-                )}
+                    </div>
+                </div>
+
+                {/* Primary 1-Tap Native WhatsApp Booking Button — NEVER LOCKED */}
+                <div className="space-y-2 pt-1">
+                    <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleTrackLead}
+                        className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-[#050505] py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg transition-all shadow-[0_0_25px_rgba(37,211,102,0.35)] active:scale-[0.99] flex items-center justify-center gap-2.5"
+                    >
+                        <WhatsAppIcon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
+                        <span>
+                            {isPriceReady
+                                ? (isRTL
+                                    ? `הזמן מונית בוואטסאפ • ${hasVerifiedPlace ? '' : 'החל מ-'}₪${price}`
+                                    : `Book on WhatsApp • ${hasVerifiedPlace ? '' : 'From '}₪${price}`)
+                                : (isRTL
+                                    ? 'קבל הצעת מחיר מיידית בוואטסאפ'
+                                    : 'Get Instant Quote on WhatsApp')}
+                        </span>
+                    </a>
+
+                    {/* 3 Peace-of-Mind Guarantees */}
+                    <div className="grid grid-cols-3 gap-1.5 pt-2 text-[10px] sm:text-[11px] text-gray-300 text-center">
+                        <div className="bg-white/[0.04] border border-white/10 rounded-xl px-1.5 py-2 leading-tight">
+                            <span className="text-emerald-400 font-bold">✓ </span>
+                            {isRTL ? 'פרטי נהג ערב לפני' : 'Driver info ahead'}
+                        </div>
+                        <div className="bg-white/[0.04] border border-white/10 rounded-xl px-1.5 py-2 leading-tight">
+                            <span className="text-emerald-400 font-bold">✓ </span>
+                            {isRTL ? 'המתנה חינם לעיכוב' : 'Free delay wait'}
+                        </div>
+                        <div className="bg-white/[0.04] border border-white/10 rounded-xl px-1.5 py-2 leading-tight">
+                            <span className="text-emerald-400 font-bold">✓ </span>
+                            {isRTL ? 'ביטול / שינוי חינם' : 'Free cancellation'}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

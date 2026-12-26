@@ -16,7 +16,7 @@ export const SITE_CONFIG = {
     // Snapshot strictly for UI presentation (Testimonials fallback)
     ratingSnapshot: {
         ratingValue: '5.0',
-        reviewCount: '5',
-        lastVerified: '2026-09-04'
+        reviewCount: '18',
+        lastVerified: '2026-12-26'
     }
 } as const;

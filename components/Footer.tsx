@@ -27,7 +27,7 @@ export default function Footer({ lang }: { lang?: 'he' | 'en' }) {
     };
 
     return (
-        <footer className="bg-dark-bg text-gray-500 pt-16 pb-32 border-t border-white/10" dir={isEn ? 'ltr' : 'rtl'}>
+        <footer className="bg-dark-bg text-gray-500 pt-14 pb-28 md:pb-16 border-t border-white/10" dir={isEn ? 'ltr' : 'rtl'}>
             <div className="container mx-auto px-4">
 
                 {/* NAP & Business Identity Block (Service Area Business Standard) */}
@@ -143,10 +143,44 @@ export default function Footer({ lang }: { lang?: 'he' | 'en' }) {
                         <p className="mt-1 text-xs text-gray-600">VIP Ben Gurion Airport Transfer Service</p>
                     </div>
 
-                    <div className="flex flex-wrap gap-6 justify-center">
-                        <Link href="/deliveries" className="hover:text-gold transition-colors font-medium">
-                            {isEn ? 'Express Deliveries' : 'משלוחים במונית'}
-                        </Link>
+                    <div className="flex flex-wrap gap-x-5 gap-y-3 justify-center text-xs sm:text-sm">
+                        {isEn ? (
+                            <>
+                                <Link href="/en/price-list" className="text-gold hover:underline transition-colors font-semibold">
+                                    2026 Price List
+                                </Link>
+                                <Link href="/en/large-taxi" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    Large Taxis & Vans
+                                </Link>
+                                <Link href="/deliveries" className="hover:text-gold transition-colors font-medium">
+                                    Express Deliveries
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                <Link href="/price-list" className="text-gold hover:underline transition-colors font-semibold">
+                                    מחירון לנתב&quot;ג 2026
+                                </Link>
+                                <Link href="/large-taxi" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    מונית גדולה ומיניבוס
+                                </Link>
+                                <Link href="/shabbat-taxi" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    מונית בשבת וחג
+                                </Link>
+                                <Link href="/baby-seat-taxi" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    כיסא תינוק ובוסטר
+                                </Link>
+                                <Link href="/business" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    VIP לעסקים והייטק
+                                </Link>
+                                <Link href="/cruise-transfer" className="text-gray-300 hover:text-gold transition-colors font-medium">
+                                    קרוזים (חיפה/אשדוד)
+                                </Link>
+                                <Link href="/deliveries" className="hover:text-gold transition-colors font-medium">
+                                    משלוחים במונית
+                                </Link>
+                            </>
+                        )}
                         <Link href="/legal" className="hover:text-gold transition-colors">
                             {isEn ? 'Legal & Privacy' : 'תנאי שימוש ופרטיות'}
                         </Link>

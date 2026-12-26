@@ -13,7 +13,7 @@ export function getBusinessSchema() {
         'name': SITE_CONFIG.name,
         'alternateName': SITE_CONFIG.nameEn,
         'url': SITE_CONFIG.url,
-        'image': `${SITE_CONFIG.url}/og-image.png`,
+        'image': `${SITE_CONFIG.url}/og-image.png?v=2`,
         'telephone': SITE_CONFIG.phone,
         'priceRange': '₪₪',
         'areaServed': [
@@ -87,6 +87,22 @@ export function getFAQSchema(faqs: { q: string; a: string }[]) {
                 '@type': 'Answer',
                 'text': faq.a
             }
+        }))
+    };
+}
+
+/**
+ * Generates BreadcrumbList JSON-LD Schema for stronger Google SERP presentation.
+ */
+export function getBreadcrumbSchema(items: { name: string; url: string }[]) {
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        'itemListElement': items.map((item, idx) => ({
+            '@type': 'ListItem',
+            'position': idx + 1,
+            'name': item.name,
+            'item': item.url
         }))
     };
 }

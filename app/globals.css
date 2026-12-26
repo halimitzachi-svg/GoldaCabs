@@ -39,6 +39,10 @@
   --animate-slide-up: slideUp 0.5s ease-out forwards;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 html,
 body {
   width: 100%;
@@ -74,6 +78,10 @@ body {
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
+}
+
+.shadow-whatsapp {
+  box-shadow: 0 8px 28px rgba(37, 211, 102, 0.32);
 }
 
 /* Animations */

@@ -46,7 +46,7 @@ export default function Testimonials({ lang = 'he' }: { lang?: Locale }) {
                     setData({
                         source: 'snapshot',
                         rating: Number(SITE_CONFIG.ratingSnapshot.ratingValue) || 5.0,
-                        totalRatings: Number(SITE_CONFIG.ratingSnapshot.reviewCount) || 5,
+                        totalRatings: Number(SITE_CONFIG.ratingSnapshot.reviewCount) || 18,
                         lastVerified: SITE_CONFIG.ratingSnapshot.lastVerified,
                         reviews: []
                     });
@@ -82,7 +82,7 @@ export default function Testimonials({ lang = 'he' }: { lang?: Locale }) {
     const formattedDate = data.lastVerified ? data.lastVerified.split('-').reverse().join('/') : '04/09/2026';
 
     return (
-        <section className="py-20 relative overflow-hidden">
+        <section id="reviews" className="py-14 md:py-20 relative overflow-hidden scroll-mt-16">
             {/* Ambient Background */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-gold/5 blur-[120px] pointer-events-none rounded-full" />
 

@@ -175,6 +175,171 @@ export const TOP_CITIES_CONTENT: Record<string, LocalCityContent> = {
         nearbyCities: ['ashkelon', 'rehovot', 'rishon-lezion'],
         lastReviewed: '2026-09-04',
         sources: ['GoldaCabs Dispatch Archive']
+    },
+    'ramat-hasharon': {
+        neighborhoods: ['נווה מגן', 'מורשה', 'נווה רסקו', 'קריית יערים', 'אלון', 'מרכז העיר'],
+        mainRoutes: ['כביש 5', 'נתיבי איילון (כביש 20)', 'כביש 4'],
+        peakDuration: '35–50 דקות',
+        offPeakDuration: '22–28 דקות',
+        arrivalNotesHe: 'איסוף מהיר מכל שכונות רמת השרון עם יציאה ישירה לכביש 5 ואיילון לכיוון טרמינל 3.',
+        arrivalNotesEn: 'Quick pickup across Ramat HaSharon with direct access to Highway 5 and Ayalon toward Terminal 3.',
+        nearbyCities: ['herzliya', 'tel-aviv', 'raanana', 'hod-hasharon'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'hod-hasharon': {
+        neighborhoods: ['מגדיאל', 'רמתיים', 'כפר הדר', 'גיל עמל', 'מתחם 200', 'נווה נאמן'],
+        mainRoutes: ['כביש 531', 'כביש 40', 'כביש 6'],
+        peakDuration: '32–48 דקות',
+        offPeakDuration: '22–28 דקות',
+        arrivalNotesHe: 'נסיעה נוחה ומהירה דרך 531 וכביש 40/6 העוקפת את עומסי מרכז גוש דן.',
+        arrivalNotesEn: 'Smooth transit via Route 531 and Route 40/6 bypassing central Tel Aviv traffic.',
+        nearbyCities: ['kfar-saba', 'raanana', 'petah-tikva', 'ramat-hasharon'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'givatayim': {
+        neighborhoods: ['בורוכוב', 'שינקין', 'כצנלסון', 'רמב"ם', 'גבעת קוזלובסקי', 'ארלוזורוב'],
+        mainRoutes: ['דרך אלוף שדה', 'כביש 4', 'נתיבי איילון'],
+        peakDuration: '30–45 דקות',
+        offPeakDuration: '18–24 דקות',
+        arrivalNotesHe: 'איסוף מכל רחובות גבעתיים עם יציאה נוחה דרך אלוף שדה וכביש 4 ישירות לנתב"ג.',
+        arrivalNotesEn: 'Door-to-door pickup across Givatayim with direct outbound access via Aluf Sadeh and Highway 4.',
+        nearbyCities: ['ramat-gan', 'tel-aviv', 'bnei-brak', 'kiryat-ono'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'kiryat-ono': {
+        neighborhoods: ['פסגת אונו', 'רימון', 'קריית אונו הוותיקה', 'אונו הצעירה', 'גני אילן'],
+        mainRoutes: ['כביש 471 (מכבית)', 'כביש 461', 'כביש 40'],
+        peakDuration: '20–32 דקות',
+        offPeakDuration: '14–18 דקות',
+        arrivalNotesHe: 'מרחק קצר מאוד מנתב"ג — נסיעה מהירה ונוחה דרך כביש 461 או 471.',
+        arrivalNotesEn: 'Very short proximity to TLV with fast rides via Route 461 or 471.',
+        nearbyCities: ['ganei-tikva', 'petah-tikva', 'yehud', 'ramat-gan'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'bnei-brak': {
+        neighborhoods: ['רמת אלחנן', 'קריית הרצוג', 'פרדס כץ', 'ויז\'ניץ', 'שיכון ה\'', 'מרכז העיר'],
+        mainRoutes: ['כביש 4', 'כביש 471', 'כביש 1'],
+        peakDuration: '28–42 דקות',
+        offPeakDuration: '16–22 דקות',
+        arrivalNotesHe: 'איסוף מהיר ונוח מכל שכונות בני ברק, כולל רכבים גדולים למשפחות ברוכות ילדים ומזוודות רבות.',
+        arrivalNotesEn: 'Reliable pickup across Bnei Brak including spacious vans for large families and heavy luggage.',
+        nearbyCities: ['ramat-gan', 'petah-tikva', 'givatayim', 'tel-aviv'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'shoham': {
+        neighborhoods: ['טללים', 'הדרים', 'כרמים', 'ניצנים', 'גבעת השקד', 'השקמה'],
+        mainRoutes: ['כביש 444', 'כביש 453', 'כביש 1'],
+        peakDuration: '16–25 דקות',
+        offPeakDuration: '10–15 דקות',
+        arrivalNotesHe: 'אחד היישובים הקרובים ביותר לשדה — איסוף מדויק מפתח הבית ישירות לטרמינל תוך דקות.',
+        arrivalNotesEn: 'One of the closest towns to Ben Gurion Airport — fast doorstep-to-terminal rides in minutes.',
+        nearbyCities: ['modiin', 'yehud', 'petah-tikva', 'lod'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'rosh-haayin': {
+        neighborhoods: ['פסגות אפק', 'נווה אפק', 'מצפה אפק', 'גבעת הסלעים', 'שבזי', 'רמב"ם'],
+        mainRoutes: ['כביש 6', 'כביש 444', 'כביש 5 / 471'],
+        peakDuration: '28–42 דקות',
+        offPeakDuration: '18–24 דקות',
+        arrivalNotesHe: 'חיבור ישיר ומהיר דרך כביש 444 וכביש 6 ללא כניסה לפקקי המרכז.',
+        arrivalNotesEn: 'Direct express access via Route 444 and Highway 6 bypassing central congestion.',
+        nearbyCities: ['petah-tikva', 'hod-hasharon', 'shoham', 'kfar-saba'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'yavne': {
+        neighborhoods: ['יבנה הירוקה', 'נאות שמיר', 'רמות ויצמן', 'נאות שזר', 'מרכז העיר'],
+        mainRoutes: ['כביש 4', 'כביש 431', 'כביש 42'],
+        peakDuration: '35–50 דקות',
+        offPeakDuration: '25–30 דקות',
+        arrivalNotesHe: 'נסיעה חלקה מיבנה דרך כביש 4 ו-431 ישירות למתחם הטיסות בנתב"ג.',
+        arrivalNotesEn: 'Smooth transit from Yavne via Highway 4 and 431 straight to TLV terminals.',
+        nearbyCities: ['rehovot', 'ashdod', 'rishon-lezion', 'gedera'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'bet-shemesh': {
+        neighborhoods: ['רמת בית שמש א\'', 'רמת בית שמש ג\'', 'רמת בית שמש ד\'', 'חפציבה', 'מרכז העיר'],
+        mainRoutes: ['כביש 38', 'כביש 1', 'כביש 44'],
+        peakDuration: '45–60 דקות',
+        offPeakDuration: '32–40 דקות',
+        arrivalNotesHe: 'שירות מותאם במיוחד למשפחות מכל שכונות בית שמש ורמת בית שמש כולל רכבי ואן וכיסאות בטיחות.',
+        arrivalNotesEn: 'Family-focused service across Bet Shemesh & Ramat Bet Shemesh with minivans and child seats.',
+        nearbyCities: ['jerusalem', 'modiin', 'mevaseret-zion', 'gedera'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'hadera': {
+        neighborhoods: ['עיר ימים', 'עין הים', 'אולגה', 'בית אליעזר', 'ניסן', 'מרכז העיר'],
+        mainRoutes: ['כביש 2 (החוף)', 'כביש 4', 'כביש 6'],
+        peakDuration: '60–85 דקות',
+        offPeakDuration: '45–55 דקות',
+        arrivalNotesHe: 'נסיעה ישירה ונוחה מחדרה לנתב"ג ומנתב"ג ברכבים מרווחים עם אופציה מהירה דרך כביש 6.',
+        arrivalNotesEn: 'Direct comfortable transfer between Hadera and TLV with optional Highway 6 express route.',
+        nearbyCities: ['caesarea', 'or-akiva', 'pardes-hanna', 'netanya'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'caesarea': {
+        neighborhoods: ['שכונת הגולף', 'שכונת המפרץ', 'מרכז העסקים', 'מלונות החוף', 'שכונות צפוניות'],
+        mainRoutes: ['כביש 2 (החוף)', 'כביש 6', 'כביש 531'],
+        peakDuration: '60–85 דקות',
+        offPeakDuration: '45–55 דקות',
+        arrivalNotesHe: 'שירות VIP ייצוגי לתושבי קיסריה, אורחי הגולף ומלונות היוקרה ישירות לשדה התעופה.',
+        arrivalNotesEn: 'Executive VIP transfer service for Caesarea residents, golf resort guests, and business travelers.',
+        nearbyCities: ['hadera', 'or-akiva', 'zikhron-yaakov', 'binyamina'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'beer-sheva': {
+        neighborhoods: ['רמות', 'נאות לון', 'נווה זאב', 'שכונה ב\'', 'פארק ההייטק', 'שכונה ד\''],
+        mainRoutes: ['כביש 6', 'כביש 40', 'כביש 1'],
+        peakDuration: '85–115 דקות',
+        offPeakDuration: '70–80 דקות',
+        arrivalNotesHe: 'נסיעות בין-עירוניות נוחות מבאר שבע ישירות לנתב"ג דרך כביש 6 עם נהגים מנוסים לנסיעות ארוכות.',
+        arrivalNotesEn: 'Comfortable long-distance rides from Beer Sheva to TLV via Highway 6 with seasoned drivers.',
+        nearbyCities: ['kiryat-gat', 'ofakim', 'netivot', 'ashkelon'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'ashkelon': {
+        neighborhoods: ['מרינה', 'ברנע', 'אפרידר', 'אגמים', 'עיר היין', 'נווה דקלים'],
+        mainRoutes: ['כביש 4', 'כביש 431', 'כביש 6'],
+        peakDuration: '55–80 דקות',
+        offPeakDuration: '42–52 דקות',
+        arrivalNotesHe: 'איסוף ישיר מכל שכונות אשקלון לנסיעה חלקה לטרמינל 3 ואיסוף מנחיתות חזרה הביתה.',
+        arrivalNotesEn: 'Door-to-door transfers across Ashkelon straight to Terminal 3 and return arrivals pickup.',
+        nearbyCities: ['ashdod', 'sderot', 'kiryat-gat', 'yavne'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'kfar-yona': {
+        neighborhoods: ['שרונה', 'אלונים', 'בגינים', 'מרכז העיר', 'יפה נוף'],
+        mainRoutes: ['כביש 57', 'כביש 6 (מחלף ניצני עוז)', 'כביש 4'],
+        peakDuration: '48–68 דקות',
+        offPeakDuration: '35–42 דקות',
+        arrivalNotesHe: 'גישה מהירה לכביש 6 דרך מחלף ניצני עוז מאפשרת להגיע לנתב"ג במהירות וברוגע.',
+        arrivalNotesEn: 'Fast Highway 6 access via Nitzanei Oz interchange for swift airport transfers.',
+        nearbyCities: ['netanya', 'even-yehuda', 'pardesiya', 'kadima-tzoran'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
+    },
+    'even-yehuda': {
+        neighborhoods: ['רמת השרון הקטנה', 'אבן יהודה הוותיקה', 'הכפר הירוק / בתי ספר', 'מתחם הצופים'],
+        mainRoutes: ['כביש 4', 'כביש 553', 'כביש 531 / כביש 6'],
+        peakDuration: '42–60 דקות',
+        offPeakDuration: '30–38 דקות',
+        arrivalNotesHe: 'איסוף שקט ומדויק מאבן יהודה ויישובי הסביבה ברכבים מרווחים לכל המשפחה.',
+        arrivalNotesEn: 'Punctual doorstep pickup from Even Yehuda and neighboring Sharon towns in spacious family vehicles.',
+        nearbyCities: ['netanya', 'tel-mond', 'kadima-tzoran', 'kfar-yona'],
+        lastReviewed: '2026-12-26',
+        sources: ['GoldaCabs Dispatch Archive']
     }
 };
 

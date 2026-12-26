@@ -15,9 +15,57 @@ export default function sitemap(): MetadataRoute.Sitemap {
         },
         {
             url: `${baseUrl}/en`,
-            lastModified: new Date('2026-09-04'),
+            lastModified: new Date('2026-12-26'),
             changeFrequency: 'weekly',
             priority: 0.9,
+        },
+        {
+            url: `${baseUrl}/price-list`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'weekly',
+            priority: 0.9,
+        },
+        {
+            url: `${baseUrl}/large-taxi`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'weekly',
+            priority: 0.9,
+        },
+        {
+            url: `${baseUrl}/shabbat-taxi`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'monthly',
+            priority: 0.85,
+        },
+        {
+            url: `${baseUrl}/baby-seat-taxi`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'monthly',
+            priority: 0.85,
+        },
+        {
+            url: `${baseUrl}/business`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'monthly',
+            priority: 0.85,
+        },
+        {
+            url: `${baseUrl}/cruise-transfer`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'monthly',
+            priority: 0.85,
+        },
+        {
+            url: `${baseUrl}/en/price-list`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'weekly',
+            priority: 0.85,
+        },
+        {
+            url: `${baseUrl}/en/large-taxi`,
+            lastModified: new Date('2026-12-26'),
+            changeFrequency: 'weekly',
+            priority: 0.85,
         },
         {
             url: `${baseUrl}/deliveries`,
