@@ -45,17 +45,17 @@ export default function Header({ lang = 'he' }: { lang: 'he' | 'en' }) {
     );
 
     return (
-        <header className="fixed top-0 left-0 right-0 w-full max-w-[100vw] z-50 bg-dark-bg/85 backdrop-blur-md border-b border-white/10 transition-all">
-            <div className="w-full max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+        <header className="fixed top-0 left-0 right-0 w-full max-w-[100vw] z-50 bg-dark-bg/85 backdrop-blur-md border-b border-white/10 transition-all overflow-x-clip">
+            <div className="w-full max-w-7xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
                 {/* Brand Logo */}
                 <Link
                     href={isHe ? '/' : '/en'}
-                    className="flex items-center gap-2 text-lg sm:text-xl font-extrabold tracking-tight group shrink-0"
+                    className="flex items-center gap-1.5 sm:gap-2 text-base sm:text-xl font-extrabold tracking-tight group shrink-0"
                 >
-                    <span className="text-white group-hover:text-gold transition-colors">
+                    <span className="text-white group-hover:text-gold transition-colors whitespace-nowrap">
                         {isHe ? SITE_CONFIG.name : SITE_CONFIG.nameEn}
                     </span>
-                    <span className="text-[11px] px-2 py-0.5 rounded-full bg-gold/10 text-gold border border-gold/20 font-medium">
+                    <span className="hidden sm:inline-flex text-[11px] px-2 py-0.5 rounded-full bg-gold/10 text-gold border border-gold/20 font-medium">
                         VIP
                     </span>
                 </Link>
@@ -93,10 +93,10 @@ export default function Header({ lang = 'he' }: { lang: 'he' | 'en' }) {
                 </nav>
 
                 {/* Actions: Price List (mobile), WhatsApp, Phone & Language Switcher */}
-                <div className="flex items-center gap-2 sm:gap-2.5">
+                <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                     <Link
                         href={isHe ? '/price-list' : '/en/price-list'}
-                        className="md:hidden text-xs font-semibold text-gray-200 hover:text-gold bg-white/5 border border-white/10 px-2.5 py-1.5 rounded-full transition-colors whitespace-nowrap"
+                        className="md:hidden text-[11px] font-semibold text-gray-200 hover:text-gold bg-white/5 border border-white/10 px-2 py-1.5 rounded-full transition-colors whitespace-nowrap shrink-0"
                     >
                         {isHe ? 'מחירון' : 'Rates'}
                     </Link>
@@ -106,7 +106,7 @@ export default function Header({ lang = 'he' }: { lang: 'he' | 'en' }) {
                         href={headerWhatsappUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 gap-1.5 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#25D366] text-xs font-bold transition-all"
+                        className="flex items-center justify-center w-8 h-8 sm:w-auto sm:h-auto sm:px-3 sm:py-1.5 gap-1.5 rounded-full bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#25D366] text-xs font-bold transition-all shrink-0"
                         aria-label={isHe ? 'וואטסאפ ישיר' : 'Direct WhatsApp'}
                         title={isHe ? 'וואטסאפ ישיר' : 'Direct WhatsApp'}
                     >
@@ -117,7 +117,7 @@ export default function Header({ lang = 'he' }: { lang: 'he' | 'en' }) {
                     {/* Call Button */}
                     <a
                         href={`tel:${SITE_CONFIG.phone}`}
-                        className="flex items-center gap-1.5 text-xs md:text-sm font-semibold text-white/90 hover:text-gold bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 sm:px-3 py-1.5 rounded-full transition-all"
+                        className="flex items-center gap-1.5 text-xs md:text-sm font-semibold text-white/90 hover:text-gold bg-white/5 hover:bg-white/10 border border-white/10 px-2 sm:px-3 py-1.5 rounded-full transition-all shrink-0"
                         title={isHe ? 'חיוג ישיר' : 'Call direct'}
                         aria-label={isHe ? 'חיוג ישיר' : 'Call direct'}
                     >
@@ -128,10 +128,10 @@ export default function Header({ lang = 'he' }: { lang: 'he' | 'en' }) {
                     {/* Language Switcher */}
                     <a
                         href={targetUrl}
-                        className="flex items-center gap-1 text-xs font-bold text-dark-bg bg-gold hover:bg-gold-hover px-2.5 sm:px-3 py-1.5 rounded-full transition-all shadow-[0_0_12px_rgba(212,175,55,0.2)]"
+                        className="flex items-center gap-1 text-[11px] sm:text-xs font-bold text-dark-bg bg-gold hover:bg-gold-hover px-2 sm:px-3 py-1.5 rounded-full transition-all shadow-[0_0_12px_rgba(212,175,55,0.2)] shrink-0"
                         title={isHe ? 'Switch to English' : 'עבור לעברית'}
                     >
-                        <Globe className="w-3 h-3" />
+                        <Globe className="w-3 h-3 shrink-0" />
                         <span>{isHe ? 'EN' : 'עב'}</span>
                     </a>
                 </div>

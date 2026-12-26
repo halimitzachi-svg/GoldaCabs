@@ -744,10 +744,10 @@ export default function PriceCalculator({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={handleTrackLead}
-                        className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-[#050505] py-4 px-5 rounded-2xl font-extrabold text-base sm:text-lg transition-all shadow-[0_0_25px_rgba(37,211,102,0.35)] active:scale-[0.99] flex items-center justify-center gap-2.5"
+                        className="w-full bg-[#25D366] hover:bg-[#20bd5a] text-[#050505] py-3.5 px-3 sm:px-4 rounded-2xl font-extrabold text-[13px] sm:text-[15px] transition-all shadow-[0_0_25px_rgba(37,211,102,0.35)] active:scale-[0.99] flex items-center justify-center gap-2 whitespace-nowrap"
                     >
-                        <WhatsAppIcon className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-                        <span>
+                        <WhatsAppIcon className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" />
+                        <span className="truncate">
                             {isPriceReady
                                 ? (isRTL
                                     ? `הזמן מונית בוואטסאפ • ${hasVerifiedPlace ? '' : 'החל מ-'}₪${price}`

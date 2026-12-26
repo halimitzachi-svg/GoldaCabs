@@ -81,15 +81,15 @@ export default function Hero({
         : `Hi GoldaCabs, I'd like to book a taxi${customTitle ? ` (${customTitle})` : ' to/from Ben Gurion Airport'}`;
 
     return (
-        <section className="relative min-h-0 lg:min-h-[92vh] flex items-center pt-20 pb-10 sm:pt-24 sm:pb-14 lg:pt-28 lg:pb-20 overflow-hidden w-full">
-            {/* Background Layer */}
-            <div className="absolute inset-0 w-full h-full overflow-hidden pointer-events-none">
+        <section className="relative min-h-0 lg:min-h-[92vh] flex items-start pt-20 pb-10 sm:pt-24 sm:pb-14 lg:pt-28 lg:pb-20 overflow-hidden w-full">
+            {/* Background Layer: capped height on mobile for sharp look & fast render */}
+            <div className="absolute inset-x-0 top-0 h-[420px] lg:inset-0 lg:h-full w-full overflow-hidden pointer-events-none">
                 <div className="absolute inset-0 w-full h-full z-0">
                     {isSubPage ? (
                         <img
                             src="/hero-poster.webp"
                             alt="GoldaCabs Premium Taxi"
-                            className="w-full h-full object-cover opacity-80"
+                            className="w-full h-full object-cover object-center opacity-80"
                             loading="eager"
                         />
                     ) : (
@@ -100,15 +100,15 @@ export default function Hero({
                 {/* High-contrast luxury dark scrim */}
                 <div className="absolute inset-0 bg-black/75 z-10" />
                 <div className="absolute inset-0 bg-dark-bg/55 z-10 mix-blend-multiply" />
-                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-dark-bg via-dark-bg/90 to-transparent z-20" />
+                <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-dark-bg via-dark-bg/95 to-transparent z-20" />
                 <div className="absolute inset-0 opacity-15 bg-[radial-gradient(#D4AF37_1px,transparent_1px)] [background-size:18px_18px] z-20" />
             </div>
 
             <div className="w-full max-w-7xl mx-auto px-4 relative z-30">
-                <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+                <div className="grid lg:grid-cols-12 gap-8 lg:gap-10 items-start">
                     {/* Hero Copy Column */}
                     <div
-                        className="lg:col-span-7 space-y-4 sm:space-y-5 lg:space-y-6 text-center lg:text-start"
+                        className="lg:col-span-7 lg:pt-8 space-y-4 sm:space-y-5 lg:space-y-6 text-center lg:text-start"
                         dir={isRTL ? 'rtl' : 'ltr'}
                     >
                         {/* Verified Rating + 24/7 Pill */}
